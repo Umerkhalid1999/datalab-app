@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataLab | Intelligent AI Pipeline</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.23.0/cytoscape.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --card-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #f0f2f5;
+            color: #2d3436;
+            min-height: 100vh;
+        }
+
+        .navbar-custom {
+            background: var(--primary-gradient);
+            padding: 15px 0;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        /* Modern Card */
+        .glass-card {
+            background: var(--glass-bg);
+            border-radius: 20px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(4px);
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-weight: 700;
+            color: #764ba2;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+            display: inline-block;
+            padding-bottom: 5px;
+        }
+
+        /* Config Inputs */
+        .form-label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .form-select,
+        .form-control {
+            border-radius: 10px;
+            border: 2px solid #e1e1e1;
+            padding: 10px 15px;
+            transition: all 0.3s;
+        }
+
+        .form-select:focus,
+        .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        }
+
+        /* Cytoscape Container */
+        #cy {
+            width: 100%;
+            height: 500px;
+            border-radius: 15px;
+            background: #ffffff;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.05);
+            border: 2px solid #eef2f7;
+        }
+
+        /* Logs */
+        .console-logs {
+            background: #1e1e2e;
+            color: #a6accd;
+            border-radius: 10px;
+            padding: 15px;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.85rem;
+            height: 200px;
+            overflow-y: auto;
+            border: 1px solid #333;
+        }
+
+        .log-success {
+            color: #50fa7b;
+        }
+
+        .log-info {
+            color: #8be9fd;
+        }
+
+        .log-error {
+            color: #ff5555;
+        }
+
+        .log-warn {
+            color: #f1fa8c;
+        }
+
+        /* Buttons */
+        .btn-premium {
+            background: var(--primary-gradient);
+            border: none;
+            color: white;
+            padding: 12px 35px;
+            border-radius: 50px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-premium:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+
+        /* Modal */
+        .modal-content {
+            border-radius: 15px;
+            border: none;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            background: var(--primary-gradient);
+            color: white;
+        }
+
+        .table-custom th {
+            background: #f8f9fa;
+            color: #666;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar navbar-custom navbar-dark">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/"><i class="fas fa-brain me-2"></i> DataLab AI</a>
+            <span class="text-white opacity-75">End-to-End ML Pipeline</span>
+        </div>
+    </nav>
+
+    <div class="main-container">
+
+        <!-- Configuration Section -->
+        <div class="glass-card">
+            <h4 class="section-title"><i class="fas fa-sliders-h me-2"></i> Pipeline Configuration</h4>
+            <div class="row g-4">
+                <div class="col-md-3">
+                    <label class="form-label">Select Dataset</label>
+                    <select id="datasetSelect" class="form-select">
+                        <option value="">-- Choose File --</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Target Variable</label>
+                    <select id="targetSelect" class="form-select" disabled>
+                        <option value="">-- Select Dataset First --</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Problem Type</label>
+                    <select id="problemType" class="form-select">
+                        <option value="classification">Classification</option>
+                        <option value="regression">Regression</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Train/Test Split</label>
+                    <select id="trainSize" class="form-select">
+                        <option value="0.7">70% Train / 30% Test</option>
+                        <option value="0.8" selected>80% Train / 20% Test</option>
+                        <option value="0.9">90% Train / 10% Test</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="text-center mt-4">
+                <button class="btn btn-premium" onclick="startPipeline()">
+                    <i class="fas fa-rocket me-2"></i> Initialize & Run Pipeline
+                </button>
+            </div>
+        </div>
+
+        <!-- Visualization & Logs -->
+        <div class="row">
+            <div class="col-lg-12"> <!-- Expanded width -->
+                <div class="glass-card p-0 overflow-hidden">
+                    <div class="p-3 border-bottom bg-light d-flex justify-content-between align-items-center">
+                        <h5 class="m-0 fw-bold text-muted"><i class="fas fa-project-diagram me-2"></i> AI-Enhanced
+                            Workflow</h5>
+                        <div>
+                            <span class="badge bg-primary me-2">AI Active</span>
+                            <small class="text-primary"><i class="fas fa-info-circle"></i> Click nodes for
+                                Analysis</small>
+                        </div>
+                    </div>
+                    <div id="cy"></div>
+                </div>
+            </div>
+            <!-- Logs moved below or made smaller if needed, keeping simple for now -->
+            <div class="col-lg-12 mt-3">
+                <div class="glass-card">
+                    <h5 class="section-title"><i class="fas fa-terminal me-2"></i> Real-time Logs</h5>
+                    <div class="progress mb-3" style="height: 8px;">
+                        <div id="progressBar" class="progress-bar bg-success" style="width: 0%"></div>
+                    </div>
+                    <div class="console-logs" id="logsContainer">
+                        <div class="log-info">> System Ready...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Details Modal -->
+    <div class="modal fade" id="detailsModal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">Node Details</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="header mb-4">
+                        <h1>AI-Enhanced End-to-End ML Pipeline <span class="badge bg-warning text-dark"
+                                style="font-size: 0.5em; vertical-align: middle;">20% Completed (Under
+                                Development)</span></h1>
+                        <p class="text-muted">A realistic, 7-node workflow using Scikit-Learn and AI agents.</p>
+                    </div>
+                    <!-- AI Section -->
+                    <div class="card mb-3 border-0 bg-light">
+                        <div class="card-body">
+                            <h6 class="text-primary fw-bold"><i class="fas fa-robot me-2"></i> AI Insight</h6>
+                            <div id="modalAI" class="markdown-body text-secondary" style="font-size: 0.95rem;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Data Section -->
+                    <h6 class="fw-bold mt-4"><i class="fas fa-database me-2"></i> Execution Data</h6>
+                    <div id="modalContent" class="table-responsive"></div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button id="downloadBtn" class="btn btn-primary d-none"><i class="fas fa-download me-2"></i>
+                        Download Artifact</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let cy;
+        let executionId = null;
+        let pipelineData = {};
+
+        // 7-Node Workflow
+        const nodes = [
+            { id: 'node1', label: 'Data Loading', icon: '\uf1c0', color: '#6c757d' },
+            { id: 'node2', label: 'Pre-EDA (AI Analysis)', icon: '\uf002', color: '#17a2b8' },
+            { id: 'node3', label: 'Smart Preprocessing', icon: '\uf0ad', color: '#6610f2' },
+            { id: 'node4', label: 'Post-EDA (Review)', icon: '\uf085', color: '#e83e8c' },
+            { id: 'node5', label: 'Multi-Model Training', icon: '\uf0e7', color: '#fd7e14' },
+            { id: 'node6', label: 'Smart Fine Tuning', icon: '\uf1de', color: '#28a745' },
+            { id: 'node7', label: 'Generate Notebook', icon: '\uf1c9', color: '#20c997' }
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initCytoscape();
+            loadDatasets();
+        });
+
+        function initCytoscape() {
+            cy = cytoscape({
+                container: document.getElementById('cy'),
+                elements: [
+                    // Nodes
+                    ...(nodes.map((n, i) => ({
+                        data: { id: n.id, label: n.label, icon: n.icon },
+                        position: { x: 100 + (i * 150), y: 250 }
+                    }))),
+                    // Edges
+                    { data: { source: 'node1', target: 'node2' } },
+                    { data: { source: 'node2', target: 'node3' } },
+                    { data: { source: 'node3', target: 'node4' } },
+                    { data: { source: 'node4', target: 'node5' } },
+                    { data: { source: 'node5', target: 'node6' } },
+                    { data: { source: 'node6', target: 'node7' } }
+                ],
+                style: [
+                    {
+                        selector: 'node',
+                        style: {
+                            'background-color': '#fff',
+                            'border-width': 3,
+                            'border-color': '#adb5bd',
+                            'label': 'data(label)',
+                            'width': 60,
+                            'height': 60,
+                            'color': '#495057',
+                            'font-size': '10px',
+                            'font-weight': '600',
+                            'text-valign': 'bottom',
+                            'text-margin-y': 6,
+                            'text-wrap': 'wrap',
+                            'text-max-width': 70
+                        }
+                    },
+                    {
+                        selector: 'edge',
+                        style: {
+                            'width': 3,
+                            'line-color': '#dee2e6',
+                            'target-arrow-color': '#dee2e6',
+                            'target-arrow-shape': 'triangle',
+                            'curve-style': 'bezier'
+                        }
+                    },
+                    // Dynamic States
+                    { selector: '.running', style: { 'border-color': '#ffc107', 'border-style': 'double', 'width': 70, 'height': 70 } },
+                    { selector: '.done', style: { 'border-color': '#28a745', 'background-color': '#f0fff4', 'transition-property': 'background-color, border-color' } },
+                    { selector: '.error', style: { 'border-color': '#dc3545', 'background-color': '#fff5f5' } }
+                ],
+                layout: { name: 'preset' },
+                userZoomingEnabled: true,
+                panningEnabled: true,
+            });
+
+            cy.fit(20); // Fit graph
+
+            cy.on('tap', 'node', function (evt) {
+                showDetails(evt.target.id());
+            });
+        }
+
+        async function loadDatasets() {
+            try {
+                const res = await fetch('/api/datasets');
+                const data = await res.json();
+                const sel = document.getElementById('datasetSelect');
+                data.forEach(d => {
+                    let opt = document.createElement('option');
+                    opt.value = d.id;
+                    opt.textContent = d.name;
+                    sel.appendChild(opt);
+                });
+            } catch (e) { log(e.message, 'error'); }
+        }
+
+        document.getElementById('datasetSelect').addEventListener('change', async function () {
+            if (!this.value) return;
+            const res = await fetch(`/api/dataset/${this.value}/info`);
+            const data = await res.json();
+            const tSel = document.getElementById('targetSelect');
+            tSel.innerHTML = '';
+            tSel.disabled = false;
+            data.columns.forEach(c => {
+                let opt = document.createElement('option');
+                opt.value = c.name;
+                opt.textContent = `${c.name} (${c.type})`;
+                tSel.appendChild(opt);
+            });
+        });
+
+        async function startPipeline() {
+            const dsId = document.getElementById('datasetSelect').value;
+            const target = document.getElementById('targetSelect').value;
+            const pType = document.getElementById('problemType').value;
+            const trainSize = document.getElementById('trainSize').value;
+
+            if (!dsId || !target) { alert('Select dataset and target!'); return; }
+
+            // Reset UI
+            cy.nodes().removeClass('running done error');
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('logsContainer').innerHTML = '<div class="log-info">> Converting to Sklearn Backend...</div>';
+
+            try {
+                log('Initializing Pipeline...', 'info');
+                const res = await fetch('/pycaret-pipeline/api/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        dataset_id: dsId,
+                        target_column: target,
+                        problem_type: pType,
+                        config: { train_size: trainSize }
+                    })
+                });
+
+                // Handle JSON parse error manually if needed
+                const text = await res.text();
+                let data;
+                try { data = JSON.parse(text); }
+                catch (e) { throw new Error("Server Error: " + text.substring(0, 100)); }
+
+                if (data.success) {
+                    executionId = data.execution_id;
+                    log(`Session ID: ${executionId}`, 'success');
+                    runNodesSequence();
+                } else {
+                    log(data.error, 'error');
+                }
+            } catch (e) { log(e.message, 'error'); }
+        }
+
+        async function runNodesSequence() {
+            const nodeIds = nodes.map(n => n.id);
+            for (let i = 0; i < nodeIds.length; i++) {
+                const id = nodeIds[i];
+                cy.$(`#${id}`).addClass('running');
+                log(`Executing ${nodes[i].label}...`, 'info');
+                updateProgress((i / 6) * 100);
+
+                try {
+                    const res = await fetch(`/pycaret-pipeline/api/execute/${executionId}/${id}`, { method: 'POST' });
+                    const data = await res.json();
+
+                    if (data.success) {
+                        cy.$(`#${id}`).removeClass('running').addClass('done');
+                        pipelineData[id] = data;
+                        log(`Completed: ${nodes[i].label}`, 'success');
+                    } else {
+                        cy.$(`#${id}`).removeClass('running').addClass('error');
+                        log(`Error: ${data.error}`, 'error');
+                        return; // Stop on error
+                    }
+                } catch (e) {
+                    log(`Network Error: ${e.message}`, 'error');
+                    return;
+                }
+            }
+            updateProgress(100);
+            log('Pipeline Completed Successfully!', 'success');
+        }
+
+        function showDetails(id) {
+            if (!pipelineData[id]) return;
+            const d = pipelineData[id];
+            const modal = new bootstrap.Modal(document.getElementById('detailsModal'));
+
+            document.getElementById('modalTitle').innerHTML = `<span class="badge bg-primary me-2">${nodes.find(n => n.id === id).label}</span> Results`;
+
+            // Build Premium Tabbed Layout
+            let nav = `
+            <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="pills-visuals-tab" data-bs-toggle="pill" data-bs-target="#pills-visuals" type="button" role="tab"><i class="fas fa-chart-pie me-2"></i>Visuals</button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button class="nav-link" id="pills-data-tab" data-bs-toggle="pill" data-bs-target="#pills-data" type="button" role="tab"><i class="fas fa-table me-2"></i>Data & Metrics</button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button class="nav-link" id="pills-ai-tab" data-bs-toggle="pill" data-bs-target="#pills-ai" type="button" role="tab"><i class="fas fa-robot me-2"></i>AI Insights</button>
+              </li>
+            </ul>`;
+
+            let content = '<div class="tab-content" id="pills-tabContent">';
+
+            // 1. VISUALS TAB
+            content += `<div class="tab-pane fade show active" id="pills-visuals" role="tabpanel">`;
+            if (d.data.plots && d.data.plots.length > 0) {
+                content += '<div class="row g-4">';
+                d.data.plots.forEach(plot => {
+                    content += `
+                        <div class="col-md-6">
+                            <div class="card h-100 border-0 shadow-sm hover-card">
+                                <div class="card-header bg-transparent border-0 fw-bold text-primary">${plot.title}</div>
+                                <div class="card-body p-0">
+                                    <img src="${plot.url}" class="img-fluid rounded-bottom" alt="${plot.title}" onclick="window.open(this.src)" style="cursor: zoom-in;">
+                                </div>
+                            </div>
+                        </div>`;
+                });
+                content += '</div>';
+            } else {
+                content += `<div class="text-center py-5 text-muted"><i class="fas fa-image fa-3x mb-3"></i><br>No visualizations generated for this step.</div>`;
+            }
+            content += '</div>';
+
+            // 2. DATA TAB
+            content += `<div class="tab-pane fade" id="pills-data" role="tabpanel">`;
+            if (d.data.leaderboard) {
+                content += '<div class="card border-0 shadow-sm"><div class="card-body">';
+                content += '<h6 class="fw-bold mb-3 text-primary">🏆 Model Performance Leaderboard</h6>';
+                content += '<div class="table-responsive"><table class="table table-hover align-middle">';
+                content += '<thead class="table-light"><tr><th>Model</th><th>Score</th><th>Status</th></tr></thead><tbody>';
+                d.data.leaderboard.forEach((row, i) => {
+                    const badge = i === 0 ? '<span class="badge bg-success">Best</span>' : '';
+                    content += `<tr><td class="fw-medium">${row.Model}</td><td class="fw-bold text-dark">${row.Score}</td><td>${badge}</td></tr>`;
+                });
+                content += '</tbody></table></div></div></div>';
+            }
+            else if (d.data.metrics) {
+                content += '<div class="row g-3">';
+                for (const [k, v] of Object.entries(d.data.metrics)) {
+                    content += `
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm h-100 bg-light">
+                            <div class="card-body text-center">
+                                <small class="text-muted text-uppercase d-block mb-1">${k}</small>
+                                <h4 class="mb-0 fw-bold text-primary">${v}</h4>
+                            </div>
+                        </div>
+                    </div>`;
+                }
+                content += '</div>';
+            }
+            // 4. Analysis Reports (Smart Preprocessing)
+            else if (d.data.analysis || d.data.transformations) {
+                if (d.data.actions && d.data.actions.length > 0) {
+                    content += `<div class="card mb-3 border-0 shadow-sm"><div class="card-header bg-success text-white"><i class="fas fa-check-circle me-2"></i>Applied Transformations</div><ul class="list-group list-group-flush">`;
+                    d.data.actions.forEach(a => content += `<li class="list-group-item"><i class="fas fa-magic me-2 text-warning"></i>${a}</li>`);
+                    content += '</ul></div>';
+                }
+
+                // Render Issues Detected Table specifically
+                const issues = d.data.analysis?.issues_detected;
+                if (issues && Object.keys(issues).length > 0) {
+                    content += `<div class="card border-0 shadow-sm mb-3">
+                        <div class="card-header bg-danger text-white"><i class="fas fa-exclamation-triangle me-2"></i>Data Issues Detected</div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-light"><tr><th>Issue Type</th><th>Severity</th><th>Recommendation</th><th>Details</th></tr></thead>
+                                    <tbody>`;
+                    for (const [key, val] of Object.entries(issues)) {
+                        content += `<tr>
+                            <td class="fw-bold text-capitalize">${key.replace(/_/g, ' ')}</td>
+                            <td><span class="badge bg-${val.severity === 'HIGH' ? 'danger' : 'warning'}">${val.severity || 'WARN'}</span></td>
+                            <td><small>${val.recommendation || 'Check data'}</small></td>
+                            <td><button class="btn btn-sm btn-outline-secondary" onclick="alert('${JSON.stringify(val.affected_columns || {}, null, 2).replace(/"/g, '&quot;')}')">View Cols</button></td>
+                         </tr>`;
+                    }
+                    content += `</tbody></table></div></div></div>`;
+                }
+
+                // Render Scaling/Other subsections if present and not handled
+                if (d.data.analysis?.scale_issues && !issues) {
+                    content += `<pre class="bg-light p-3 rounded">${JSON.stringify(d.data.analysis, null, 2)}</pre>`;
+                }
+            }
+            // 5. Default Fallback
+            else if (!d.data.plots) {
+                content = `<pre class="bg-light p-3 rounded text-muted">${JSON.stringify(d.data, null, 2)}</pre>`;
+            }
+            content += '</div>';
+
+            // 3. AI INSIGHTS TAB
+            content += `<div class="tab-pane fade" id="pills-ai" role="tabpanel">`;
+            content += `
+                <div class="card border-0 shadow-sm bg-primary-soft">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="icon-circle bg-primary text-white me-3"><i class="fas fa-robot"></i></div>
+                            <h5 class="mb-0 fw-bold text-primary">AI Analysis</h5>
+                        </div>
+                        <div class="markdown-body p-3 bg-white rounded shadow-sm" style="font-family: 'Inter', sans-serif; line-height: 1.6;">
+                            ${marked.parse(d.ai_insight || 'No insights available.')}
+                        </div>
+                    </div>
+                </div>`;
+            content += '</div>';
+
+            content += '</div>'; // End tab-content
+
+            document.getElementById('modalContent').innerHTML = nav + content;
+            modal.show();
+        }
+
+        function log(msg, type) {
+            const div = document.createElement('div');
+            div.className = `log-${type}`;
+            div.textContent = `> ${msg}`;
+            const c = document.getElementById('logsContainer');
+            c.appendChild(div);
+            c.scrollTop = c.scrollHeight;
+        }
+
+        function updateProgress(pct) {
+            document.getElementById('progressBar').style.width = `${pct}%`;
+        }
+    </script>
+</body>
+
+</html>
